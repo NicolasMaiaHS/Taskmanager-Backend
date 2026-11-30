@@ -55,6 +55,15 @@ export default async function handler(req, res) {
         return res.status(204).end();
     }
 
+    if (!req.headers.authorization?.startsWith("Bearer ")) {
+        return res.status(401).json({
+            erro: "Token de autenticação não informado."
+        });
+    }
+
+    
+
+
     try {
         const { supabase, token } = obterCliente(req);
 
