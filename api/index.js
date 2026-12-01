@@ -22,29 +22,40 @@ export default function handler(req, res) {
 
     if (req.method !== "GET") {
         return res.status(405).json({
-            message: "Método não permitido."
+            erro: "Método não permitido."
         });
     }
 
     return res.status(200).json({
         message: "TaskFlow API funcionando!",
 
-        rotas: {
+        documentacao: {
             GET: {
                 endpoint: "/api/tarefas",
-                descricao: "Consultar tarefas do usuário"
+                descricao: "Consultar tarefas cadastradas pelo usuário autenticado.",
+                resposta: "Lista de tarefas em formato JSON.",
+                status: 200
             },
+
             POST: {
                 endpoint: "/api/tarefas",
-                descricao: "Cadastrar uma nova tarefa"
+                descricao: "Cadastrar uma nova tarefa.",
+                resposta: "Dados da tarefa criada.",
+                status: 201
             },
+
             PATCH: {
                 endpoint: "/api/tarefas/:id",
-                descricao: "Atualizar uma tarefa existente"
+                descricao: "Atualizar uma tarefa existente.",
+                resposta: "Dados da tarefa atualizada.",
+                status: 200
             },
+
             DELETE: {
                 endpoint: "/api/tarefas/:id",
-                descricao: "Excluir uma tarefa"
+                descricao: "Excluir uma tarefa existente.",
+                resposta: "Confirmação da exclusão.",
+                status: 200
             }
         }
     });
