@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow API - Painel de Testes</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #101713;
+            color: #e8f0eb;
+            padding: 35px 20px;
+        }
+
+        main {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #39d98a;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+            color: #39d98a;
+        }
+
+        p {
+            color: #aab8af;
+            margin-bottom: 18px;
+        }
+
+        section {
+            background: #1b2720;
+            border: 1px solid #304438;
+            border-radius: 12px;
+            padding: 22px;
+            margin-top: 22px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            margin: 7px 0 13px;
+            border-radius: 7px;
+            border: 1px solid #405548;
+            background: #101713;
+            color: white;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        button {
+            background: #20b875;
+            color: #07150e;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px 5px 5px 0;
+        }
+
+        button:hover {
+            background: #39d98a;
+        }
+
+        pre {
+            background: #080d0a;
+            color: #9cefc1;
+            padding: 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin-top: 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .endpoint {
+            color: #9cefc1;
+            font-weight: bold;
+        }
+
+        label {
+            display: block;
+            margin-top: 8px;
+        }
+
+        #status {
+            margin-top: 12px;
+            color: #39d98a;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+
+    <h1>TaskFlow API</h1>
+    <p>Painel de documentação e testes das operações CRUD.</p>
+
+    <section id="login">
+        <h2>Autenticação</h2>
+
+        <label>E-mail</label>
+        <input type="email" id="email" placeholder="Seu e-mail">
+
+        <label>Senha</label>
+        <input type="password" id="senha" placeholder="Sua senha">
+
+        <button onclick="entrar()">Entrar</button>
+
+        <p id="status"></p>
+    </section>
+
+    <section id="painel" class="hidden">
+
+        <h2>Usuário autenticado</h2>
+        <p id="usuario"></p>
+
+        <button onclick="sair()">Sair</button>
+
+        <section>
+            <h2>GET — Consultar tarefas</h2>
+            <p class="endpoint">GET /api/tarefas</p>
+            <button onclick="consultar()">Consultar tarefas</button>
+        </section>
+
+        <section>
+            <h2>POST — Cadastrar tarefa</h2>
+            <p class="endpoint">POST /api/tarefas</p>
+
+            <input id="titulo" placeholder="Título da tarefa">
+            <textarea id="descricao" placeholder="Descrição"></textarea>
+
+            <select id="prioridade">
+                <option value="baixa">Baixa</option>
+                <option value="media" selected>Média</option>
+                <option value="alta">Alta</option>
+            </select>
+
+            <label>Data limite</label>
+            <input type="date" id="data">
+
+            <button onclick="cadastrar()">Cadastrar tarefa</button>
+        </section>
+
+        <section>
+            <h2>PATCH — Atualizar tarefa</h2>
+            <p class="endpoint">PATCH /api/tarefas/:id</p>
+
+            <input id="idEditar" placeholder="ID da tarefa">
+            <input id="novoTitulo" placeholder="Novo título">
+
+            <button onclick="editar()">Atualizar tarefa</button>
+        </section>
+
+        <section>
+            <h2>DELETE — Excluir tarefa</h2>
+            <p class="endpoint">DELETE /api/tarefas/:id</p>
+
+            <input id="idExcluir" placeholder="ID da tarefa">
+
+            <button onclick="excluir()">Excluir tarefa</button>
+        </section>
+
+    </section>
+
+    <section>
+        <h2>Resposta da API</h2>
+        <pre id="resultado">Aguardando requisição...</pre>
+    </section>
+
+</main>
+
+<script>
+    const SUPABASE_URL = "https://vvppavjbvkywwjsbjvbn.supabase.co";
+
+    // Insira aqui a chave pública publishable do Supabase.
+    const SUPABASE_KEY = "sb_publishable_WoJtY5K7TZchxQ7iBcIySQ_Ed4aIRIH";
+
+    const API_URL = "https://taskmanagerbackend-ashy.vercel.app";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    let token = null;
+
+    function mostrar(dados) {
+        document.getElementById("resultado").textContent =
+            JSON.stringify(dados, null, 2);
+    }
+
+    async function entrar() {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("senha").value;
+
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) {
+            document.getElementById("status").textContent =
+                error.message;
+            return;
+        }
+
+        token = data.session.access_token;
+
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("painel").classList.remove("hidden");
+
+        document.getElementById("usuario").textContent =
+            data.user.email;
+
+        mostrar({
+            message: "Autenticação realizada com sucesso!",
+            usuario: data.user.email
+        });
+    }
+
+    async function requisicao(endpoint, options = {}) {
+        if (!token) {
+            throw new Error("Faça login primeiro.");
+        }
+
+        const resposta = await fetch(API_URL + endpoint, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+                ...options.headers
+            }
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(JSON.stringify(dados));
+        }
+
+        mostrar(dados);
+        return dados;
+    }
+
+    async function consultar() {
+        try {
+            await requisicao("/api/tarefas");
+        } catch (error) {
+            mostrar({ erro: error.message });
+        }
+    }
+
+    async function cadastrar() {
+        try {
+            await requisicao("/api/tarefas", {
+                method: "POST",
+                body: JSON.stringify({
+                    titulo: document.getElementById("titulo").value,
+                    descricao: document.getElementById("descricao").value,
+                    prioridade: document.getElementById("prioridade").value,
+                    data_limite: document.getElementById("data").value || null
+                })
+            });
+        } catch (error) {
+            mostrar({ erro: error.message });
+        }
+    }
+
+    async function editar() {
+        try {
+            const id = document.getElementById("idEditar").value;
+
+            await requisicao(
+                `/api/tarefas/${encodeURIComponent(id)}`,
+                {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                        titulo: document.getElementById("novoTitulo").value
+                    })
+                }
+            );
+        } catch (error) {
+            mostrar({ erro: error.message });
+        }
+    }
+
+    async function excluir() {
+        try {
+            const id = document.getElementById("idExcluir").value;
+
+            if (!confirm("Deseja realmente excluir esta tarefa?")) {
+                return;
+            }
+
+            await requisicao(
+                `/api/tarefas/${encodeURIComponent(id)}`,
+                { method: "DELETE" }
+            );
+
+            mostrar({
+                message: "Tarefa excluída com sucesso!",
+                id
+            });
+        } catch (error) {
+            mostrar({ erro: error.message });
+        }
+    }
+
+    async function sair() {
+        await supabaseClient.auth.signOut();
+        token = null;
+
+        document.getElementById("painel").classList.add("hidden");
+        document.getElementById("login").classList.remove("hidden");
+
+        mostrar({ message: "Sessão encerrada." });
+    }
+</script>
+
+</body>
+</html>
