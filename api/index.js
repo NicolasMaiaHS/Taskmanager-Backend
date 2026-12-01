@@ -1,12 +1,80 @@
 
-export default function handler(req, res) {
+import { createClient } from "@supabase/supabase-js";
+
+export default async function handler(req, res) {
+
     if (req.method !== "GET") {
         return res.status(405).json({
             message: "Método não permitido."
         });
     }
 
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({
+            erro: "Token de autenticação não informado."
+        });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    const supabase = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_ANON_KEY,
+        {
+            global: {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        }
+    );
+
+    const { data: usuario, error: erroAuth } =
+        await supabase.auth.getUser(token);
+
+    if (erroAuth || !usuario.user) {
+        return res.status(401).json({
+            erro: "Usuário não autenticado."
+        });
+    }
+
+    const { data: tarefas, error } = await supabase
+        .from("tarefas")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        return res.status(500).json({
+            erro: "Erro ao consultar tarefas."
+        });
+    }
+
     return res.status(200).json({
-        message: "TaskFlow API funcionando!"
+        message: "TaskFlow API funcionando!",
+        usuario: usuario.user.email,
+
+        rotas: {
+            GET: {
+                endpoint: "/api/tarefas",
+                descricao: "Consultar tarefas do usuário"
+            },
+            POST: {
+                endpoint: "/api/tarefas",
+                descricao: "Cadastrar uma nova tarefa"
+            },
+            PATCH: {
+                endpoint: "/api/tarefas/:id",
+                descricao: "Atualizar uma tarefa existente"
+            },
+            DELETE: {
+                endpoint: "/api/tarefas/:id",
+                descricao: "Excluir uma tarefa"
+            }
+        },
+
+        total_tarefas: tarefas.length,
+        tarefas: tarefas
     });
 }
